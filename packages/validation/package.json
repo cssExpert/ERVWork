@@ -1,0 +1,10 @@
+{
+  "name": "@ervwork/validation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "lint": "eslint .", "test": "vitest run" },
+  "dependencies": {"zod": "4.6.7", "@ervwork/permissions": "workspace:*"},
+  "devDependencies": { "eslint": "9.39.5", "@types/node": "22.20.8", "typescript": "6.0.3", "@ervwork/config": "workspace:*", "vitest": "5.1.2", "vite": "8.4.6" }
+}

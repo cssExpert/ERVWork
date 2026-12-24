@@ -1,0 +1,38 @@
+{
+  "name": "ervwork",
+  "private": true,
+  "packageManager": "pnpm@9.7.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "dotenv -- turbo run dev",
+    "build": "dotenv -- turbo run build",
+    "start": "dotenv -- turbo run start",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "dotenv -- turbo run test",
+    "test:e2e": "dotenv -- playwright test",
+    "format": "prettier --write .",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:generate": "pnpm --filter @ervwork/database generate",
+    "db:migrate": "dotenv -- pnpm --filter @ervwork/database migrate:dev",
+    "db:deploy": "dotenv -- pnpm --filter @ervwork/database migrate:deploy",
+    "db:seed": "dotenv -- pnpm --filter @ervwork/testing seed"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "dotenv-cli": "11.1.0",
+    "prettier": "3.10.3",
+    "turbo": "2.11.17",
+    "typescript": "6.0.3",
+    "@ervwork/auth": "workspace:*",
+    "@ervwork/config": "workspace:*",
+    "@ervwork/database": "workspace:*",
+    "@ervwork/testing": "workspace:*"
+  },
+  "type": "module"
+}

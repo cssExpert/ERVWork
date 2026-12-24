@@ -1,0 +1,155 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "../../../../apps/web";
+@source "..";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Brand values are separate so a workspace accent can replace them in both themes (see lib/accent.ts). */
+:root {
+  --brand: #4f46e5;
+  --brand-foreground: #ffffff;
+  --brand-on-light: #4f46e5;
+  --brand-on-dark: #a5b4fc;
+}
+
+:root {
+  --chrome: #eceef2;
+  --background: #ffffff;
+  --foreground: #16181d;
+  --card: #ffffff;
+  --muted: #f1f2f5;
+  --muted-foreground: #565d6b;
+  --hairline: #e4e6eb;
+  --input: #c9ced8;
+  --destructive: #c0271b;
+  --positive: #167a48;
+  --caution: #96500a;
+  --urgent: #c93f0c;
+  --link: var(--brand-on-light);
+  --lane: #f5f6f8;
+  --selected: var(--muted);
+  --selected-foreground: var(--foreground);
+  --selected-bar: transparent;
+  --type-epic: #7a3fd1; --type-story: #15803d; --type-task: #2563eb; --type-bug: #d1332a; --type-improvement: #0b7a85; --type-subtask: #5b6577;
+  --stage-1: #d98a04; --stage-2: #2f6fed; --stage-3: #8b4fe0; --stage-4: #0b8f9c;
+  color-scheme: light;
+}
+
+/* Neutral greys with blue for selection, taken from the owner's reference. A workspace accent replaces the blue. */
+.dark {
+  --brand: #3266d4;
+  --brand-on-dark: #739eef;
+  --chrome: #1f1f21;
+  --background: #1f1f21;
+  --foreground: #cfd1d6;
+  --card: #2a2c2f;
+  --muted: #2e3033;
+  --muted-foreground: #abaeb3;
+  --hairline: #373739;
+  --input: #505359;
+  --destructive: #f87168;
+  --positive: #5fc98f;
+  --caution: #e5b45c;
+  --urgent: #f79a4b;
+  --link: var(--brand-on-dark);
+  --lane: #18191a;
+  --selected: color-mix(in srgb, var(--brand) 20%, var(--background));
+  --selected-foreground: var(--link);
+  --selected-bar: var(--link);
+  --type-epic: #b794f6; --type-story: #5fc98f; --type-task: #739eef; --type-bug: #f87168; --type-improvement: #56c0ca; --type-subtask: #abaeb3;
+  --stage-1: #e9ad3d; --stage-2: #739eef; --stage-3: #b38bf5; --stage-4: #4fbdc8;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--brand-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-positive: var(--positive);
+  --color-caution: var(--caution);
+  --color-border: var(--hairline);
+  --color-input: var(--input);
+  --color-chrome: var(--chrome);
+  --color-lane: var(--lane);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-urgent: var(--urgent);
+  --color-ring: var(--link);
+  --color-link: var(--link);
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+}
+
+@layer base {
+  * { border-color: var(--hairline); }
+  body { @apply bg-chrome text-foreground text-sm antialiased; font-variant-numeric: tabular-nums; }
+  ::selection { background: color-mix(in srgb, var(--brand) 24%, transparent); }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  /* Rows that follow each other join into one bordered list, wherever they appear on a page. */
+  .row { @apply border-x border-b bg-card px-4 py-3; }
+  .row:not(.row + .row) { @apply rounded-t-lg border-t; }
+  .row:not(:has(+ .row)) { @apply rounded-b-lg; }
+  .row-label { @apply mb-1 text-[13px] text-muted-foreground; }
+  @media (width >= 48rem) {
+    .row-split { @apply grid grid-cols-[9rem_minmax(0,1fr)] gap-5; }
+    .row-label { @apply mb-0 leading-5; }
+  }
+
+  .nav-item { @apply relative flex h-8 items-center gap-2.5 rounded-sm px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground; }
+  .nav-item[aria-current="page"] { @apply bg-selected font-medium text-selected-foreground; }
+  .nav-item[aria-current="page"]::before { content: ""; position: absolute; inset-block: 0.5rem; left: 0; width: 2px; border-radius: 1px; background: var(--selected-bar); }
+  .rail-item { @apply flex w-full flex-col items-center gap-1 text-[11px] leading-4 font-medium text-muted-foreground hover:text-foreground; }
+  .rail-item > span:first-child { @apply grid size-9 place-items-center rounded-md transition-colors; }
+  .rail-item:hover > span:first-child { background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+  .rail-item[aria-current="true"] { @apply text-foreground; }
+  .rail-item[aria-current="true"] > span:first-child { @apply text-link; }
+
+  .issue-card {
+    @apply block w-full cursor-pointer rounded-lg border bg-card p-3 text-left shadow-[0_1px_2px_rgb(16_24_40/0.05)] transition-[box-shadow,border-color] outline-none;
+    @apply hover:border-input hover:shadow-[0_4px_12px_rgb(16_24_40/0.08)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-link;
+  }
+  .chip { @apply inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm border bg-card px-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground; }
+  .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-card focus:px-3 focus:py-2; }
+}
+
+/* Sign-in and other single-purpose forms have larger targets. Outside the layers, to win over utilities. */
+.auth-form input:not([type="hidden"]), .auth-form [data-size="lg"] { height: 46px; font-size: 15px; }
+.auth-form input { padding-inline-start: 0.875rem; }
+.auth-form form > [data-size="lg"][type="submit"] { width: 100%; }
+
+/* Browsers tint autofilled fields. An inset shadow covers that tint with the normal field colour. */
+:is(input, textarea, select):autofill {
+  --cover: inset 0 0 0 100px var(--card);
+  color: var(--foreground) !important;
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+  background-image: none !important;
+  filter: none !important;
+  box-shadow: var(--cover) !important;
+  transition: none; /* or the tint shows while the cover fades in */
+}
+:is(input, textarea, select):autofill:focus-visible { box-shadow: var(--cover), 0 0 0 3px color-mix(in srgb, var(--link) 50%, transparent) !important; }

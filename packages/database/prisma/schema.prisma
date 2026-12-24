@@ -1,0 +1,435 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AuthTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum TokenScope {
+  READ
+  WRITE
+}
+
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  /// Always stored lower case.
+  email           String    @unique
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  name            String
+  image           String?
+  timeZone        String    @default("UTC") @map("time_zone")
+  passwordHash    String?   @map("password_hash")
+  totpSecret      String?   @map("totp_secret")
+  totpEnabledAt   DateTime? @map("totp_enabled_at") @db.Timestamptz(3)
+  /// Last accepted TOTP step, so a code cannot be replayed.
+  totpLastStep    Int?      @map("totp_last_step")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  accounts       Account[]
+  sessions       UserSession[]
+  authTokens     AuthToken[]
+  recoveryCodes  RecoveryCode[]
+  securityEvents SecurityEvent[]
+  memberships    OrganizationMember[]
+  accessTokens   AccessToken[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model UserSession {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  ipAddress           String?   @map("ip_address")
+  userAgent           String?   @map("user_agent")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt          DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// The password or provider was accepted but the authenticator code was not entered yet.
+  secondFactorPending Boolean   @default(false) @map("second_factor_pending")
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("user_sessions")
+}
+
+model AuthToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   AuthTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("auth_tokens")
+}
+
+model RecoveryCode {
+  id       String @id @default(uuid(7)) @db.Uuid
+  userId   String @map("user_id") @db.Uuid
+  codeHash String @map("code_hash")
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@map("recovery_codes")
+}
+
+model SecurityEvent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  type      String
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, id(sort: Desc)])
+  @@map("security_events")
+}
+
+model Organization {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  name             String
+  slug             String    @unique
+  accentColor      String?   @map("accent_color")
+  requireTwoFactor Boolean   @default(false) @map("require_two_factor")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  members      OrganizationMember[]
+  roles        Role[]
+  teams        Team[]
+  invitations  Invitation[]
+  auditLogs    AuditLog[]
+  accessTokens AccessToken[]
+  projects     Project[]
+
+  @@map("organizations")
+}
+
+/// Custom roles only. System roles are defined in packages/permissions (ADR-003).
+model Role {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  description    String   @default("")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions  RolePermission[]
+  members      OrganizationMember[]
+  invitations  Invitation[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@map("roles")
+}
+
+model RolePermission {
+  organizationId String @map("organization_id") @db.Uuid
+  roleId         String @map("role_id") @db.Uuid
+  permission     String
+  role           Role   @relation(fields: [organizationId, roleId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([roleId, permission])
+  @@map("role_permissions")
+}
+
+/// Exactly one of systemRole and customRoleId is set (CHECK constraint in the migration).
+model OrganizationMember {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  systemRole     String?  @map("system_role")
+  customRoleId   String?  @map("custom_role_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customRole   Role?           @relation(fields: [organizationId, customRoleId], references: [organizationId, id], onDelete: Restrict)
+  teams        TeamMember[]
+  projects     ProjectMember[]
+  ledProjects  Project[]
+  assigned     Issue[]
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, id])
+  @@index([userId])
+  @@index([organizationId, customRoleId])
+  @@map("organization_members")
+}
+
+model Team {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  description    String   @default("")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  members      TeamMember[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@map("teams")
+}
+
+model TeamMember {
+  organizationId String   @map("organization_id") @db.Uuid
+  teamId         String   @map("team_id") @db.Uuid
+  memberId       String   @map("member_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  team   Team               @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  member OrganizationMember @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([teamId, memberId])
+  @@index([organizationId, memberId])
+  @@map("team_members")
+}
+
+model Invitation {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  email          String
+  systemRole     String?   @map("system_role")
+  customRoleId   String?   @map("custom_role_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  invitedByName  String    @map("invited_by_name")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime? @map("accepted_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customRole   Role?        @relation(fields: [organizationId, customRoleId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, email])
+  @@map("invitations")
+}
+
+/// A personal access token, limited to one organization (ADR-006).
+model AccessToken {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  userId         String     @map("user_id") @db.Uuid
+  name           String
+  scope          TokenScope
+  tokenHash      String     @unique @map("token_hash")
+  hint           String
+  expiresAt      DateTime   @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime?  @map("last_used_at") @db.Timestamptz(3)
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("access_tokens")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  actorId        String?  @map("actor_id") @db.Uuid
+  actorName      String   @map("actor_name")
+  actorEmail     String   @map("actor_email")
+  action         String
+  targetType     String   @map("target_type")
+  targetId       String?  @map("target_id") @db.Uuid
+  targetName     String   @map("target_name")
+  details        Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, id(sort: Desc)])
+  @@map("audit_logs")
+}
+
+enum ProjectVisibility {
+  WORKSPACE
+  PRIVATE
+}
+
+enum StatusCategory {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Project {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  key            String
+  name           String
+  description    String            @default("")
+  visibility     ProjectVisibility @default(WORKSPACE)
+  leadId         String?           @map("lead_id") @db.Uuid
+  /// Highest issue number handed out. Incremented in the transaction that inserts the issue.
+  lastNumber     Int               @default(0) @map("last_number")
+  archivedAt     DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead         OrganizationMember? @relation(fields: [organizationId, leadId], references: [organizationId, id], onDelete: Restrict)
+  members      ProjectMember[]
+  statuses     IssueStatus[]
+  issues       Issue[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, key])
+  @@map("projects")
+}
+
+/// Who may open a private project.
+model ProjectMember {
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  memberId       String   @map("member_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  project Project            @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+  member  OrganizationMember @relation(fields: [organizationId, memberId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([projectId, memberId])
+  @@index([organizationId, memberId])
+  @@map("project_members")
+}
+
+model IssueStatus {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  projectId      String         @map("project_id") @db.Uuid
+  name           String
+  category       StatusCategory
+  position       Int
+  wipLimit       Int?           @map("wip_limit")
+
+  project Project @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+  issues  Issue[]
+
+  @@unique([organizationId, projectId, id])
+  @@unique([projectId, name])
+  @@map("issue_statuses")
+}
+
+model Issue {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  number         Int
+  type           String
+  title          String
+  description    String    @default("")
+  statusId       String    @map("status_id") @db.Uuid
+  priority       Int       @default(3)
+  assigneeId     String?   @map("assignee_id") @db.Uuid
+  reporterUserId String    @map("reporter_user_id") @db.Uuid
+  reporterName   String    @map("reporter_name")
+  parentId       String?   @map("parent_id") @db.Uuid
+  points         Int?
+  startDate      DateTime? @map("start_date") @db.Date
+  dueDate        DateTime? @map("due_date") @db.Date
+  labels         String[]  @default([])
+  /// Order within a board column.
+  rank           Float
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  project  Project             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+  status   IssueStatus         @relation(fields: [organizationId, projectId, statusId], references: [organizationId, projectId, id], onDelete: Restrict)
+  assignee OrganizationMember? @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+  parent   Issue?              @relation("hierarchy", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict)
+  children Issue[]             @relation("hierarchy")
+  comments IssueComment[]
+  history  IssueHistory[]
+  linksOut IssueLink[]         @relation("source")
+  linksIn  IssueLink[]         @relation("target")
+
+  @@unique([organizationId, id])
+  @@unique([projectId, number])
+  @@index([projectId, statusId, rank])
+  @@index([organizationId, assigneeId])
+  @@index([organizationId, parentId])
+  @@index([projectId, updatedAt(sort: Desc)])
+  @@map("issues")
+}
+
+model IssueComment {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  issueId        String    @map("issue_id") @db.Uuid
+  authorUserId   String    @map("author_user_id") @db.Uuid
+  authorName     String    @map("author_name")
+  body           String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(3)
+
+  issue Issue @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([issueId, id])
+  @@map("issue_comments")
+}
+
+/// One row per changed field. Reports in Phase 3 are calculated from it.
+model IssueHistory {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  issueId        String   @map("issue_id") @db.Uuid
+  actorUserId    String   @map("actor_user_id") @db.Uuid
+  actorName      String   @map("actor_name")
+  field          String
+  before         String?
+  after          String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  issue Issue @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([issueId, id])
+  @@map("issue_history")
+}
+
+model IssueLink {
+  id             String @id @default(uuid(7)) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  sourceId       String @map("source_id") @db.Uuid
+  targetId       String @map("target_id") @db.Uuid
+  type           String
+
+  source Issue @relation("source", fields: [organizationId, sourceId], references: [organizationId, id], onDelete: Cascade)
+  target Issue @relation("target", fields: [organizationId, targetId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([sourceId, targetId, type])
+  @@index([targetId])
+  @@map("issue_links")
+}

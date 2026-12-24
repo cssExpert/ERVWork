@@ -1,0 +1,29 @@
+{
+  "name": "@ervwork/testing",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./global-setup": "./src/global-setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "seed": "tsx src/seed.ts"
+  },
+  "dependencies": {
+    "@ervwork/auth": "workspace:*",
+    "@ervwork/database": "workspace:*",
+    "pg": "8.23.1",
+    "@ervwork/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3",
+    "@ervwork/config": "workspace:*",
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.16"
+  }
+}

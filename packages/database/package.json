@@ -1,0 +1,10 @@
+{
+  "name": "@ervwork/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "lint": "eslint .", "generate": "prisma generate", "migrate:dev": "prisma migrate dev", "migrate:deploy": "prisma migrate deploy" },
+  "dependencies": {"@prisma/client": "7.10.1", "@prisma/adapter-pg": "7.10.1", "pg": "8.23.1"},
+  "devDependencies": { "eslint": "9.39.5", "@types/node": "22.20.8", "typescript": "6.0.3", "@ervwork/config": "workspace:*", "prisma": "7.10.1", "@types/pg": "8.23.1" }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@ervwork/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "tsx watch src/index.ts", "start": "tsx src/index.ts", "typecheck": "tsc --noEmit", "lint": "eslint .", "test": "vitest run" },
+  "dependencies": { "@ervwork/config": "workspace:*", "@ervwork/core": "workspace:*", "bullmq": "5.81.6", "nodemailer": "8.0.11", "tsx": "4.23.16" },
+  "devDependencies": { "@types/node": "22.20.8", "@types/nodemailer": "8.0.2", "eslint": "9.39.5", "typescript": "6.0.3", "vitest": "5.1.2", "vite": "8.4.6" }
+}

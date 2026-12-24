@@ -1,0 +1,1 @@
+{ "extends": "@ervwork/config/tsconfig.base.json", "include": ["tests", "playwright.config.ts"] }

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": ["*"],
+  "tasks": {
+    "generate": { "outputs": ["src/generated/**"], "inputs": ["prisma/schema.prisma"] },
+    "source": { "dependsOn": ["^source"] },
+    "build": { "dependsOn": ["^generate", "^source"], "outputs": [".next/**", "!.next/cache/**"], "env": ["APP_URL", "SITE_INDEXABLE"] },
+    "typecheck": { "dependsOn": ["^generate", "generate", "^source"] },
+    "lint": { "dependsOn": ["^source"] },
+    "test": { "dependsOn": ["^generate", "generate"], "cache": false },
+    "dev": { "dependsOn": ["^generate"], "cache": false, "persistent": true },
+    "start": { "cache": false, "persistent": true }
+  }
+}
