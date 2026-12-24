@@ -10,7 +10,8 @@ export function useActionForm<I extends FieldValues, T>(options: {
   schema: z.ZodType<unknown, I>;
   defaultValues: DefaultValues<I>;
   action: (input: I) => Promise<Result<T>>;
-  onSuccess?: (data: T, input: I) => void;
+  /** The form stays busy until this is done. */
+  onSuccess?: (data: T, input: I) => void | Promise<void>;
 }) {
   // `raw` hands the action what was typed, because the server parses it again itself.
   const form = useForm<I>({ resolver: zodResolver(options.schema as z.ZodType<I, I>, undefined, { raw: true }), defaultValues: options.defaultValues });

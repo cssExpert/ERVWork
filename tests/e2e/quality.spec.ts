@@ -5,7 +5,7 @@ import { createSampleProject, createWorkspace } from "@ervwork/testing";
 import { signIn } from "./helpers";
 
 const PUBLIC = ["/login", "/register", "/forgot-password", "/reset-password?token=0123456789012345678901", "/verify-email?token=0123456789012345678901", "/invite/0123456789012345678901"];
-const PRIVATE = ["dashboard", "teams", "settings/members", "settings/roles", "settings/security", "settings/audit-log", "settings/general", "my-work", "projects", "projects/WEB/board", "projects/WEB/list", "projects/WEB/timeline", "projects/WEB/settings", "projects/WEB/board?issue=WEB-1", "issues/WEB-1"];
+const PRIVATE = ["dashboard", "teams", "settings/members", "settings/roles", "settings/security", "settings/audit-log", "settings/general", "my-work", "projects", "projects/WEB/board", "projects/WEB/list", "projects/WEB/timeline", "projects/WEB/summary", "projects/WEB/reports", "projects/WEB/reports?report=throughput", "projects/WEB/reports?report=duration", "projects/WEB/settings", "projects/WEB/board?issue=WEB-1", "issues/WEB-1"];
 const ACCOUNT = ["/account", "/account/security", "/account/tokens", "/onboarding"];
 
 for (const scheme of ["light", "dark"] as const) {

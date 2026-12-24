@@ -19,7 +19,7 @@ import { nobody, personOptions, priorityOptions, statusOptions } from "./options
 
 type Statuses = Parameters<typeof statusOptions>[0];
 const STORAGE = "issue-table-columns";
-const NAMES: Record<string, string> = { status: "Status", priority: "Priority", assignee: "Assignee", due: "Due", points: "Points", labels: "Labels" };
+const NAMES: Record<string, string> = { status: "Status", priority: "Priority", assignee: "Assignee", reporter: "Reporter", due: "Due", points: "Points", labels: "Labels" };
 
 export function IssueTable({ issues, workspace, projectId, statuses, canEdit, timeZone }: { issues: IssueCard[]; workspace: string; projectId: string; statuses: Statuses; canEdit: boolean; timeZone: string }) {
   const { open } = useOpenIssue();
@@ -44,6 +44,7 @@ export function IssueTable({ issues, workspace, projectId, statuses, canEdit, ti
     { id: "status", header: "Status", cell: ({ row: { original: i } }) => <span className="flex items-center gap-1.5 whitespace-nowrap"><StageMark {...i.status} />{i.status.name}</span> },
     { id: "priority", header: "Priority", cell: ({ row: { original: i } }) => <span className="flex items-center gap-1.5"><span aria-hidden="true"><PriorityMark priority={i.priority} /></span>{PRIORITIES[i.priority as keyof typeof PRIORITIES]}</span> },
     { id: "assignee", header: "Assignee", cell: ({ row: { original: i } }) => i.assignee ? <span className="flex items-center gap-2 whitespace-nowrap"><span aria-hidden="true"><Person name={i.assignee.name} size="sm" /></span>{i.assignee.name}</span> : <span className="flex items-center gap-2 text-muted-foreground"><span aria-hidden="true"><Nobody /></span>Unassigned</span> },
+    { id: "reporter", header: "Reporter", cell: ({ row: { original: i } }) => <span className="flex items-center gap-2 whitespace-nowrap"><span aria-hidden="true"><Person name={i.reporterName} size="sm" /></span>{i.reporterName}</span> },
     { id: "due", header: "Due", cell: ({ row: { original: i } }) => i.dueDate && <DueChip dueDate={i.dueDate} done={i.status.category === "DONE"} timeZone={timeZone} /> },
     { id: "points", header: "Points", cell: ({ row }) => row.original.points },
     { id: "labels", header: "Labels", cell: ({ row }) => <span className="flex gap-1">{row.original.labels.map((l) => <LabelChip key={l} label={l} />)}</span> },

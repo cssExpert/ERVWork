@@ -33,6 +33,8 @@
   --selected-bar: transparent;
   --type-epic: #7a3fd1; --type-story: #15803d; --type-task: #2563eb; --type-bug: #d1332a; --type-improvement: #0b7a85; --type-subtask: #5b6577;
   --stage-1: #d98a04; --stage-2: #2f6fed; --stage-3: #8b4fe0; --stage-4: #0b8f9c;
+  /* Chart colours in a fixed order. Neighbours stay apart for colour-blind readers in this order only (checked by script). */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647; --series-rest: #8b919c;
   color-scheme: light;
 }
 
@@ -59,6 +61,7 @@
   --selected-bar: var(--link);
   --type-epic: #b794f6; --type-story: #5fc98f; --type-task: #739eef; --type-bug: #f87168; --type-improvement: #56c0ca; --type-subtask: #abaeb3;
   --stage-1: #e9ad3d; --stage-2: #739eef; --stage-3: #b38bf5; --stage-4: #4fbdc8;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263; --series-rest: #7f848c;
   color-scheme: dark;
 }
 
@@ -133,6 +136,33 @@
     @apply hover:border-input hover:shadow-[0_4px_12px_rgb(16_24_40/0.08)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-link;
   }
   .chip { @apply inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm border bg-card px-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground; }
+  /* Formatted text, the same while writing and reading. */
+  .rich { @apply leading-relaxed break-words; }
+  .rich > * + *, .rich blockquote > * + *, .rich li > * + *, .rich li > div > * + * { margin-top: 0.6em; }
+  .rich :is(h1, h2, h3, h4, h5) { @apply text-[1.0625rem] leading-snug font-semibold; }
+  .rich > :is(h1, h2, h3, h4, h5):not(:first-child) { margin-top: 1.2em; }
+  .rich a { @apply cursor-pointer text-link underline underline-offset-3; }
+  .rich ul { list-style: disc; padding-left: 1.4em; }
+  .rich ol { list-style: decimal; padding-left: 1.6em; }
+  .rich li::marker { color: var(--muted-foreground); }
+  .rich li + li { margin-top: 0.25em; }
+  .rich blockquote { border-left: 3px solid var(--input); padding-left: 0.9em; color: var(--muted-foreground); }
+  .rich code { @apply rounded-xs bg-muted px-1 py-px font-mono text-[0.9em]; }
+  .rich pre { @apply overflow-x-auto rounded-md border bg-lane px-3 py-2.5 text-[13px] leading-5; }
+  .rich pre code { padding: 0; background: none; font-size: inherit; }
+  .rich hr { @apply my-4; }
+  .rich img { @apply h-auto max-h-[36rem] w-auto max-w-full rounded-md border; }
+  .rich .picture { @apply block max-w-full cursor-zoom-in rounded-md; }
+  .rich img.ProseMirror-selectednode { outline: 2px solid var(--link); outline-offset: 1px; }
+  .rich ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+  .rich ul[data-type="taskList"] > li { @apply flex items-start gap-2; }
+  .rich ul[data-type="taskList"] > li > :first-child { @apply mt-0 flex h-[1.625em] shrink-0 items-center; }
+  .rich ul[data-type="taskList"] > li > div { @apply mt-0 min-w-0 flex-1; }
+  .rich li[data-checked="true"] > div > p { @apply text-muted-foreground line-through; }
+  .rich input[type="checkbox"] { @apply grid size-4 cursor-pointer appearance-none place-items-center rounded-xs border border-input bg-card checked:border-primary checked:bg-primary; }
+  .rich input[type="checkbox"]:checked::before { content: ""; width: 0.6rem; height: 0.6rem; background: var(--brand-foreground); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
+  .rich .mention { @apply rounded-xs px-1 py-px font-medium text-link; background: color-mix(in srgb, var(--link) 12%, transparent); }
+  .rich p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--muted-foreground); }
   .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-card focus:px-3 focus:py-2; }
 }
 

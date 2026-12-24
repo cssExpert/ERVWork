@@ -106,15 +106,15 @@ describe("who may do what", () => {
   it("lets viewers read and nothing more", async () => {
     const { id, ref } = await make("Read only");
     expect((await core.getIssue(viewer, ref)).title).toBe("Read only");
-    const attempts = [() => make("No", {}, viewer), () => core.updateIssue(viewer, { id, title: "x" }), () => core.addComment(viewer, { issueId: id, body: "x" }), () => core.deleteIssue(developer, id), () => newProject(developer, "NOPE")];
+    const attempts = [() => make("No", {}, viewer), () => core.updateIssue(viewer, { id, title: "x" }), () => core.addComment(viewer, { issueId: id, body: { text: "x", doc: null } }), () => core.deleteIssue(developer, id), () => newProject(developer, "NOPE")];
     for (const attempt of attempts) await expect((async () => attempt())()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("allows editing only your own comments", async () => {
     const { id, ref } = await make("Discuss");
-    await core.addComment(developer, { issueId: id, body: "First" });
+    await core.addComment(developer, { issueId: id, body: { text: "First", doc: null } });
     const [comment] = (await core.getIssue(owner, ref)).comments;
-    await expect(core.editComment(owner, { id: comment!.id, body: "Forged" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(core.editComment(owner, { id: comment!.id, body: { text: "Forged", doc: null } })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await core.deleteComment(owner, comment!.id);
   });
 
@@ -139,7 +139,7 @@ describe("who may do what", () => {
     await newProject(outsider, "WEB");
     const attempts = [
       () => core.updateIssue(outsider, { id, title: "Taken" }), () => core.moveIssue(outsider, { id, statusId: project.statuses[0]!.id, beforeId: null }),
-      () => core.addComment(outsider, { issueId: id, body: "x" }), () => core.deleteIssue(outsider, id), () => core.getBoard(outsider, { id: project.id }, {}), () => core.getIssue(outsider, ref),
+      () => core.addComment(outsider, { issueId: id, body: { text: "x", doc: null } }), () => core.deleteIssue(outsider, id), () => core.getBoard(outsider, { id: project.id }, {}), () => core.getIssue(outsider, ref),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toMatchObject({ code: "NOT_FOUND" });
   });

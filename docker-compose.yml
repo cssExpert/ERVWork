@@ -28,6 +28,20 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports: ["127.0.0.1:58025:8025", "127.0.0.1:51025:1025"]
+  storage:
+    image: versity/versitygw:v1.12.0
+    command: ["--health", "/health", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: ervwork
+      ROOT_SECRET_KEY: ervwork_dev
+    ports: ["127.0.0.1:59000:7070"]
+    volumes: ["storage:/data"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 volumes:
   postgres:
   redis:
+  storage:

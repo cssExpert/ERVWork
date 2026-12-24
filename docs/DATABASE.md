@@ -28,6 +28,7 @@ erDiagram
 - Composite foreign keys (`organization_id`, `id`) stop a member of one organization being attached to a team
   or role of another, even by privileged code.
 - `users` is global. `app_tenant` can read only profile columns, and only of people in the current organization.
+- `issue_attachments` belong to an issue; `description_doc` and `body_doc` hold formatted text beside its plain copy.
 - `audit_logs` is append-only for `app_tenant`.
 - Organizations are soft-deleted. Memberships are removed; audit history keeps an actor snapshot.
 

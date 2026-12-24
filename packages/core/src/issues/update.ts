@@ -1,17 +1,18 @@
-import { withTenant, type Prisma, type Tx } from "@ervwork/database";
-import { ISSUE_TYPES, PRIORITIES, type IssueType, type Priority, type updateIssueSchema } from "@ervwork/validation";
+import { Prisma, withTenant, type Tx } from "@ervwork/database";
+import { cleanDoc, ISSUE_TYPES, PRIORITIES, type IssueType, type Priority, type updateIssueSchema } from "@ervwork/validation";
 import type { z } from "zod";
 import { audit } from "../audit";
 import { requirePermission, type TenantContext } from "../context";
 import { AppError, notFound } from "../errors";
 import { assertAssignable } from "../projects/access";
-import { assertDates, assertParent, assertTypeFitsChildren, dateOnly, issueRef, lastRank, loadIssue } from "./shared";
+import { settleMentions, tellMentioned, type Mentioned } from "./mentions";
+import { assertDates, assertParent, assertTypeFitsChildren, dateOnly, issueRef, lastRank, loadIssue, toJson } from "./shared";
 
 type Changes = Omit<z.output<typeof updateIssueSchema>, "id">;
 type Entry = { field: string; before: string | null; after: string | null };
 
-/** Applies changes and writes one readable history row per field that really changed. */
-export async function applyChanges(tx: Tx, ctx: TenantContext, id: string, changes: Changes, rank?: number) {
+/** Applies changes and writes one readable history row per field that really changed. Returns who to tell about a new mention. */
+export async function applyChanges(tx: Tx, ctx: TenantContext, id: string, changes: Changes, rank?: number): Promise<Mentioned | null> {
   const issue = await loadIssue(tx, ctx, id);
   const organizationId = ctx.organization.id;
   const data: Prisma.IssueUncheckedUpdateInput = {};
@@ -19,7 +20,16 @@ export async function applyChanges(tx: Tx, ctx: TenantContext, id: string, chang
   const set = (field: string, before: string | null, after: string | null) => log.push({ field, before, after });
 
   if (changes.title !== undefined && changes.title !== issue.title) { data.title = changes.title; set("title", issue.title, changes.title); }
-  if (changes.description !== undefined && changes.description !== issue.description) { data.description = changes.description; set("description", null, null); }
+  let mentioned: Mentioned | null = null;
+  if (changes.description !== undefined) {
+    const { value, people } = await settleMentions(tx, ctx, issue.project, changes.description, issue.descriptionDoc);
+    if (value.text !== issue.description || JSON.stringify(value.doc) !== JSON.stringify(cleanDoc(issue.descriptionDoc))) {
+      data.description = value.text;
+      data.descriptionDoc = value.doc ? toJson(value.doc) : Prisma.DbNull;
+      set("description", null, null);
+      if (people.length) mentioned = { ref: issueRef(issue), title: changes.title ?? issue.title, text: value.text, people };
+    }
+  }
   if (changes.priority !== undefined && changes.priority !== issue.priority) {
     data.priority = changes.priority; set("priority", PRIORITIES[issue.priority as Priority], PRIORITIES[changes.priority as Priority]);
   }
@@ -33,8 +43,12 @@ export async function applyChanges(tx: Tx, ctx: TenantContext, id: string, chang
   assertDates(changes.startDate === undefined ? dateOnly(issue.startDate) : changes.startDate, changes.dueDate === undefined ? dateOnly(issue.dueDate) : changes.dueDate);
   if (changes.labels !== undefined && changes.labels.join() !== issue.labels.join()) { data.labels = changes.labels; set("labels", issue.labels.join(", ") || null, changes.labels.join(", ") || null); }
   if (changes.assigneeId !== undefined && changes.assigneeId !== issue.assigneeId) {
-    const name = changes.assigneeId ? await assertAssignable(tx, ctx, issue.project, changes.assigneeId) : null;
-    data.assigneeId = changes.assigneeId; set("assignee", issue.assignee?.user.name ?? null, name);
+    const person = changes.assigneeId ? await assertAssignable(tx, ctx, issue.project, changes.assigneeId) : null;
+    data.assigneeId = changes.assigneeId; set("assignee", issue.assignee?.user.name ?? null, person?.name ?? null);
+  }
+  if (changes.reporterId !== undefined) {
+    const person = await assertAssignable(tx, ctx, issue.project, changes.reporterId);
+    if (person.userId !== issue.reporterUserId) { data.reporterUserId = person.userId; data.reporterName = person.name; set("reporter", issue.reporterName, person.name); }
   }
   const type = changes.type ?? (issue.type as IssueType);
   const parentId = changes.parentId === undefined ? issue.parentId : changes.parentId;
@@ -53,14 +67,15 @@ export async function applyChanges(tx: Tx, ctx: TenantContext, id: string, chang
     set("status", issue.status.name, status.name);
   } else if (rank !== undefined) data.rank = rank;
 
-  if (Object.keys(data).length === 0) return;
+  if (Object.keys(data).length === 0) return null;
   await tx.issue.update({ where: { id }, data });
   if (log.length) await tx.issueHistory.createMany({ data: log.map((entry) => ({ ...entry, organizationId, issueId: id, actorUserId: ctx.user.id, actorName: ctx.user.name })) });
+  return mentioned;
 }
 
 export async function updateIssue(ctx: TenantContext, { id, ...changes }: z.output<typeof updateIssueSchema>) {
   requirePermission(ctx, "issue.edit");
-  await withTenant(ctx.organization.id, (tx) => applyChanges(tx, ctx, id, changes));
+  await tellMentioned(ctx, await withTenant(ctx.organization.id, (tx) => applyChanges(tx, ctx, id, changes)));
 }
 
 /** All or nothing: one issue that cannot change stops the whole batch. */

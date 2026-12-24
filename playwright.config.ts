@@ -5,7 +5,7 @@ if (!test) throw new Error("Run through `pnpm test:e2e`, which loads .env");
 
 // A separate port, database and Redis index, so a run never touches development data.
 const APP_URL = "http://localhost:3101";
-const server = { DATABASE_URL: test, REDIS_URL: `${process.env.REDIS_URL}/1`, APP_URL, NODE_ENV: "production" };
+const server = { DATABASE_URL: test, REDIS_URL: `${process.env.REDIS_URL}/1`, APP_URL, STORAGE_BUCKET: "ervwork-test", NODE_ENV: "production" };
 Object.assign(process.env, { DATABASE_URL: test });
 
 export default defineConfig({

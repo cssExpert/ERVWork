@@ -44,11 +44,21 @@ backups, error monitoring, account deletion, Phase 10 review.
 | Timeline: epics with their work, three scales. Dates are changed in the issue, not by dragging bars | Working |
 | Issue panel and page: comments, history, links, child issues | Working |
 | New frame, theme and shared controls (select, checkbox, date, colour) | Working |
-| Attachments, workspace logo | **Not built** |
-| Rich text descriptions, mentions, custom issue types | **Not built** |
+| Attachments: upload, drop, paste, preview, download, delete. Pictures show inside the text, also while an issue is being created | Working |
+| Formatted descriptions and comments, mentions with an email | Working |
+| Reporter: shown on the issue and in the list, can be changed | Working |
+| Summary: last and next seven days, status, types, priority, workload, epics, recent changes | Working |
+| Reports: overview, created and finished per week, time to finish | Working |
+| Workspace logo, custom issue types | **Not built** |
 | Public API for projects and issues | **Not built** |
+
+Limits of this part:
+- Uploaded files are not scanned for malware, and a workspace has no storage quota yet.
+- Mention emails cannot be switched off yet. In-app notifications arrive in Phase 5.
+- If the browser closes while a new issue's pictures upload, its text says that they are not available.
+- Reports over time read at most 20,000 issues and say so when there are more.
 
 Other people's changes reach an open board by polling every 15 seconds until live events arrive in Phase 5.
 
 ## Next
-Finish attachments, then Phase 3: backlog and sprints.
+Phase 3: backlog and sprints.

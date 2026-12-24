@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { richText, type RichValue } from "./rich-text";
 
 export const ISSUE_TYPES = {
   epic: { label: "Epic", level: 2 },
@@ -61,7 +62,7 @@ export const deleteStatusSchema = z.object({ projectId: uuid, id: uuid });
 const labels = z.array(z.string().trim().toLowerCase().min(1).max(30, "Labels can have 30 characters")).max(10, "Use at most 10 labels").transform((list) => [...new Set(list)]);
 const issueFields = {
   title: name("a title", 200),
-  description: z.string().max(20_000, "Use at most 20,000 characters"),
+  description: richText(20_000),
   type: z.enum(ISSUE_TYPE_KEYS as [IssueType, ...IssueType[]]),
   priority: z.number().int().min(1).max(4),
   assigneeId: uuid.nullable(),
@@ -73,18 +74,26 @@ const issueFields = {
 };
 export const createIssueSchema = z.object({
   projectId: uuid, statusId: uuid.optional(), title: issueFields.title, type: issueFields.type,
-  description: issueFields.description.default(""), priority: issueFields.priority.default(3),
+  description: issueFields.description.default((): RichValue => ({ text: "", doc: null })), priority: issueFields.priority.default(3),
   assigneeId: issueFields.assigneeId.default(null), parentId: issueFields.parentId.default(null), startDate: issueFields.startDate.default(null), dueDate: issueFields.dueDate.default(null),
   points: issueFields.points.default(null), labels: issueFields.labels.default([]),
 });
-export const updateIssueSchema = z.object({ id: uuid, statusId: uuid.optional(), ...z.object(issueFields).partial().shape });
+export const updateIssueSchema = z.object({ id: uuid, statusId: uuid.optional(), /** A membership. Every issue has a reporter, so it cannot be cleared. */ reporterId: uuid.optional(), ...z.object(issueFields).partial().shape });
 export const bulkIssueSchema = z.object({
   ids: z.array(uuid).min(1).max(100), change: z.object({ statusId: uuid, priority: issueFields.priority, assigneeId: issueFields.assigneeId }).partial(),
 });
 /** `beforeId` is the card it lands above; null puts it last. */
 export const moveIssueSchema = z.object({ id: uuid, statusId: uuid, beforeId: uuid.nullable() });
-export const commentSchema = z.object({ issueId: uuid, body: z.string().trim().min(1, "Write something first").max(10_000, "Use at most 10,000 characters") });
+export const commentSchema = z.object({ issueId: uuid, body: richText(10_000, { required: true }) });
 export const editCommentSchema = z.object({ id: uuid, body: commentSchema.shape.body });
+export const MAX_FILE_BYTES = 25 * 1_048_576;
+export const MAX_ATTACHMENTS = 50;
+/** Names are shown and downloaded, never used as a path. Invisible and direction-changing characters could disguise one. */
+export const uploadSchema = z.object({
+  /** Chosen by the browser when the text that shows the picture is saved before the picture itself. */
+  id: uuid.optional(),
+  issueId: uuid, name: z.string().transform((v) => v.replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/[/\\]/g, "-").trim().slice(-200)).pipe(z.string().min(1, "The file needs a name")),
+});
 export const linkIssueSchema = z.object({ issueId: uuid, target: z.string().trim().toUpperCase(), type: z.enum(Object.keys(LINK_TYPES) as [LinkType, ...LinkType[]]), direction: z.enum(["out", "in"]) });
 
 export function parseIssueRef(ref: string): { key: string; number: number } | null {
@@ -97,6 +106,7 @@ export const issueFilterSchema = z.object({
   assignee: z.union([z.enum(["me", "none"]), uuid]).optional().catch(undefined),
   type: z.enum(ISSUE_TYPE_KEYS as [IssueType, ...IssueType[]]).optional().catch(undefined),
   priority: z.coerce.number().int().min(1).max(4).optional().catch(undefined),
+  status: uuid.optional().catch(undefined),
   sort: z.enum(["updated", "created", "priority", "due"]).optional().catch(undefined),
   cursor: uuid.optional().catch(undefined),
 });

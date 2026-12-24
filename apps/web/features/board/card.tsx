@@ -2,7 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, Paperclip } from "lucide-react";
 import type { IssueCard } from "@ervwork/core";
 import { cn } from "@ervwork/ui/lib/utils";
 import { DueChip, LabelChip, Nobody, Person, PriorityMark, TypeMark } from "@/features/issues/marks";
@@ -15,6 +15,7 @@ export function CardFace({ card, timeZone }: { card: IssueCard; timeZone: string
         <TypeMark type={card.type} /><span className="shrink-0 font-medium whitespace-nowrap">{card.ref}</span>
         {card.parent && <span className="min-w-0 truncate">{card.parent.title}</span>}
         <span className="ml-auto flex shrink-0 items-center gap-2">
+          {card.attachmentCount > 0 && <span className="flex items-center gap-1"><Paperclip className="size-3" aria-hidden="true" />{card.attachmentCount}<span className="sr-only"> files</span></span>}
           {card.commentCount > 0 && <span className="flex items-center gap-1"><MessageSquare className="size-3" aria-hidden="true" />{card.commentCount}<span className="sr-only"> comments</span></span>}
           {card.points !== null && <span title="Story points" className="font-semibold">{card.points}<span className="sr-only"> points</span></span>}
         </span>

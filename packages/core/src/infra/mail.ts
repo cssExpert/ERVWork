@@ -8,6 +8,7 @@ export type MailJob = { to: string } & (
   | { template: "account-exists"; name: string; loginUrl: string; resetUrl: string }
   | { template: "reset-password"; name: string; url: string }
   | { template: "password-changed"; name: string; resetUrl: string }
+  | { template: "mention"; name: string; by: string; ref: string; title: string; excerpt: string; url: string }
   | { template: "invitation"; workspace: string; invitedBy: string; role: string; url: string }
 );
 

@@ -11,6 +11,7 @@
 | Token leak | Reset, verification, invitation and access tokens are stored as SHA-256 hashes and expire |
 | OAuth takeover | Links by email only when both sides are verified (ADR-005) |
 | XSS | React escaping, nonce-based Content Security Policy, no raw HTML rendering |
+| Harmful uploads | Type judged by contents; only pictures open in the page, all else downloads; sandboxed responses; 25 MB limit |
 | CSRF | Server actions check origin; API v1 accepts bearer tokens only, never cookies |
 | SQL injection | Prisma and parameterized SQL only |
 | Open redirect | Return paths must be same-site relative paths |

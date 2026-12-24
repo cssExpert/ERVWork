@@ -29,15 +29,15 @@ export function getProject(ctx: TenantContext, ref: ProjectRef) {
   return withTenant(ctx.organization.id, (tx) => loadProject(tx, ctx, ref));
 }
 
-/** Someone can own work only if they are able to open it. Returns their name for the history. */
-export async function assertAssignable(tx: Tx, ctx: TenantContext, project: { id: string; visibility: string }, memberId: string): Promise<string> {
+/** Someone can own work only if they are able to open it. Returns who they are. */
+export async function assertAssignable(tx: Tx, ctx: TenantContext, project: { id: string; visibility: string }, memberId: string): Promise<{ userId: string; name: string }> {
   const member = await tx.organizationMember.findFirst({
     where: { id: memberId, organizationId: ctx.organization.id },
-    select: { ...roleHolderSelect, user: { select: { name: true } }, projects: { where: { projectId: project.id }, select: { projectId: true } } },
+    select: { ...roleHolderSelect, userId: true, user: { select: { name: true } }, projects: { where: { projectId: project.id }, select: { projectId: true } } },
   });
   if (!member) throw notFound("That member");
   const permissions = permissionsOf({ systemRole: member.systemRole, custom: member.customRole?.permissions.map((p) => p.permission) });
   const opens = permissions.has("project.view") && (project.visibility === "WORKSPACE" || permissions.has("project.manage") || member.projects.length > 0);
   if (!opens) throw new AppError("INVALID", `${member.user.name} does not have access to this project`, "assigneeId");
-  return member.user.name;
+  return { userId: member.userId, name: member.user.name };
 }

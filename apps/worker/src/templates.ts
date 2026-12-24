@@ -38,6 +38,13 @@ function compose(job: MailJob): Message {
         action: { label: "This was not me", url: job.resetUrl },
         note: "The link lets you reset your password.",
       };
+    case "mention":
+      return {
+        subject: `${job.by} mentioned you on ${job.ref}: ${job.title}`,
+        lines: [`Hello ${job.name},`, `${job.by} mentioned you on ${job.ref} ${job.title}.`, job.excerpt],
+        action: { label: `Open ${job.ref}`, url: job.url },
+        note: "You received this because someone wrote your name with an @.",
+      };
     case "invitation":
       return {
         subject: `${job.invitedBy} invited you to ${job.workspace}`,

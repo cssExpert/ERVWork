@@ -3,15 +3,17 @@ import { parseIssueRef, type IssueFilter } from "@ervwork/validation";
 import { toPage } from "../audit";
 import type { TenantContext } from "../context";
 import { issueScope, loadProject, projectScope, type ProjectRef } from "../projects/access";
+import { opensProject } from "./mentions";
 import { cardSelect, toCard, type IssueCard } from "./shared";
 
 export type { IssueCard } from "./shared";
 const CARDS_PER_COLUMN = 100;
 
-function filterWhere(ctx: TenantContext, filter: IssueFilter): Prisma.IssueWhereInput {
+export function filterWhere(ctx: TenantContext, filter: IssueFilter): Prisma.IssueWhereInput {
   const ref = filter.q ? parseIssueRef(filter.q) : null;
   return {
     ...(filter.type && { type: filter.type }),
+    ...(filter.status && { statusId: filter.status }),
     ...(filter.priority && { priority: filter.priority }),
     ...(filter.assignee && { assigneeId: filter.assignee === "none" ? null : filter.assignee === "me" ? ctx.memberId : filter.assignee }),
     ...(filter.q && { OR: [
@@ -65,11 +67,7 @@ export async function listAssignees(ctx: TenantContext, projectId: string) {
   return withTenant(ctx.organization.id, async (tx) => {
     const project = await loadProject(tx, ctx, { id: projectId });
     const rows = await tx.organizationMember.findMany({
-      where: {
-        organizationId: ctx.organization.id,
-        OR: [{ systemRole: { notIn: ["guest", "customer"] } }, { customRole: { permissions: { some: { permission: "project.view" } } } }],
-        ...(project.visibility === "PRIVATE" && { projects: { some: { projectId: project.id } } }),
-      },
+      where: opensProject(ctx, project),
       select: { id: true, user: { select: { name: true } } }, orderBy: { user: { name: "asc" } }, take: 500,
     });
     return rows.map((row) => ({ id: row.id, name: row.user.name }));

@@ -21,6 +21,8 @@ export function IssueFields({ issue, context }: { issue: IssueDetail; context: I
   const save = (changes: Changes, show: Partial<IssueDetail>) => change.mutate({ show, save: () => updateIssueAction(workspace, { id: issue.id, ...changes }) });
   const disabled = !access.edit;
   const known = !issue.assignee || people.some((p) => p.id === issue.assignee!.id) ? people : [issue.assignee, ...people];
+  const reporterId = issue.reporterId ?? "left"; // someone who has left the workspace is still named
+  const reporters = people.some((p) => p.id === reporterId) ? people : [{ id: reporterId, name: issue.reporterName }, ...people];
   const date = (iso: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone }).format(new Date(iso));
   return (
     <div className="space-y-1.5">
@@ -31,6 +33,10 @@ export function IssueFields({ issue, context }: { issue: IssueDetail; context: I
       <Row label="Assignee"><Picker look="field" label="Assignee" disabled={disabled} value={issue.assignee?.id ?? ""} options={[nobody(""), ...personOptions(known)]} onChange={(id) => {
         const assignee = known.find((p) => p.id === id) ?? null;
         save({ assigneeId: assignee?.id ?? null }, { assignee });
+      }} /></Row>
+      <Row label="Reporter"><Picker look="field" label="Reporter" disabled={disabled} value={reporterId} options={personOptions(reporters)} onChange={(id) => {
+        const reporter = people.find((p) => p.id === id);
+        if (reporter && id !== reporterId) save({ reporterId: id }, { reporterId: id, reporterName: reporter.name });
       }} /></Row>
       <Row label="Priority"><Picker look="field" label="Priority" disabled={disabled} value={String(issue.priority)} options={priorityOptions} onChange={(value) => save({ priority: Number(value) }, { priority: Number(value) })} /></Row>
       <Row label="Type"><Picker look="field" label="Type" disabled={disabled} value={issue.type} options={typeOptions((type) => type !== "subtask" || Boolean(issue.parentId))} onChange={(type) => save({ type: type as IssueType }, { type: type as IssueType })} /></Row>
@@ -52,7 +58,6 @@ export function IssueFields({ issue, context }: { issue: IssueDetail; context: I
         }} />
       </Row>
       <dl className="space-y-1 !mt-5 border-t pt-4 text-[13px] text-muted-foreground">
-        <div><dt className="inline">Reported by </dt><dd className="inline">{issue.reporterName}</dd></div>
         <div><dt className="inline">Created </dt><dd className="inline">{date(issue.createdAt)}</dd></div>
         <div><dt className="inline">Updated </dt><dd className="inline">{date(issue.updatedAt)}</dd></div>
       </dl>

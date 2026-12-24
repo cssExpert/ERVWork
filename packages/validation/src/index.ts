@@ -105,3 +105,4 @@ export function safeReturnPath(value: unknown): string | undefined {
   return value;
 }
 export * from "./issues";
+export * from "./rich-text";

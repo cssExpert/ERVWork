@@ -1,7 +1,7 @@
 "use server";
 
 import type { z } from "zod";
-import { addComment, bulkUpdateIssues, createIssue, deleteComment, deleteIssue, editComment, linkIssues, moveIssue, restoreIssue, unlinkIssues, updateIssue } from "@ervwork/core";
+import { addComment, bulkUpdateIssues, createIssue, deleteAttachment, deleteComment, deleteIssue, editComment, linkIssues, moveIssue, restoreIssue, unlinkIssues, updateIssue } from "@ervwork/core";
 import * as v from "@ervwork/validation";
 import { workspaceAction } from "@/lib/action";
 
@@ -16,6 +16,7 @@ const restore = workspaceAction(v.idSchema, (ctx, { id }) => restoreIssue(ctx, i
 const comment = workspaceAction(v.commentSchema, addComment);
 const edit = workspaceAction(v.editCommentSchema, editComment);
 const uncomment = workspaceAction(v.idSchema, (ctx, { id }) => deleteComment(ctx, id));
+const unattach = workspaceAction(v.idSchema, (ctx, { id }) => deleteAttachment(ctx, id));
 const link = workspaceAction(v.linkIssueSchema, linkIssues);
 const unlink = workspaceAction(v.idSchema, (ctx, { id }) => unlinkIssues(ctx, id));
 
@@ -28,5 +29,6 @@ export async function restoreIssueAction(slug: string, input: Id) { return resto
 export async function commentAction(slug: string, input: In<typeof v.commentSchema>) { return comment(slug, input); }
 export async function editCommentAction(slug: string, input: In<typeof v.editCommentSchema>) { return edit(slug, input); }
 export async function deleteCommentAction(slug: string, input: Id) { return uncomment(slug, input); }
+export async function deleteAttachmentAction(slug: string, input: Id) { return unattach(slug, input); }
 export async function linkAction(slug: string, input: In<typeof v.linkIssueSchema>) { return link(slug, input); }
 export async function unlinkAction(slug: string, input: Id) { return unlink(slug, input); }

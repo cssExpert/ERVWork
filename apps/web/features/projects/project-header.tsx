@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesGantt, List, Lock, Settings2, SquareKanban, type LucideIcon } from "lucide-react";
+import { ChartNoAxesCombined, ChartNoAxesGantt, LayoutDashboard, List, Lock, Settings2, SquareKanban, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -8,7 +8,9 @@ import { cn } from "@ervwork/ui/lib/utils";
 import { ActiveMark } from "@/components/motion";
 import { ProjectTile } from "@/features/issues/marks";
 
-const VIEWS: [string, string, LucideIcon][] = [["board", "Board", SquareKanban], ["list", "List", List], ["timeline", "Timeline", ChartNoAxesGantt]];
+const VIEWS: [string, string, LucideIcon][] = [
+  ["summary", "Summary", LayoutDashboard], ["board", "Board", SquareKanban], ["list", "List", List], ["timeline", "Timeline", ChartNoAxesGantt], ["reports", "Reports", ChartNoAxesCombined],
+];
 
 export function ProjectHeader({ workspace, project, canManage, children }: { workspace: string; project: { key: string; name: string; private: boolean; archived: boolean }; canManage: boolean; children?: ReactNode }) {
   const pathname = usePathname();

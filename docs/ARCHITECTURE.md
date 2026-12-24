@@ -37,6 +37,14 @@ flowchart LR
 
 React components never import `database`. Server actions stay thin: parse, call a service, revalidate.
 
+## Files and formatted text
+- Files are in S3-compatible storage under `organization/id`; the row in `issue_attachments` decides who may read them.
+  Every download passes through `/api/internal/files/[id]`, which checks access. Storage is never public.
+- A browser may choose the id of an upload, so text can show a picture before it is stored. An id in use is refused
+  before anything is written.
+- Text is a tree of known nodes (`packages/validation/src/rich-text.ts`), rebuilt by `cleanDoc` on every save, with a
+  plain copy beside it for search and email. HTML is never stored or inserted.
+
 ## Routes (Phase 1)
 | Route | Purpose | Indexable |
 | --- | --- | --- |
@@ -48,6 +56,8 @@ React components never import `database`. Server actions stay thin: parse, call 
 | `/[workspaceSlug]/dashboard` | Workspace overview | no |
 | `/[workspaceSlug]/teams`, `/teams/[teamId]` | Teams | no |
 | `/[workspaceSlug]/settings/{general,members,roles,security,audit-log}` | Administration | no |
+| `/[workspaceSlug]/projects/[projectKey]/{summary,board,list,timeline,reports,settings}` | Project views | no |
+| `/[workspaceSlug]/issues/[ref]` | One issue | no |
 | `/api/auth/*` `/api/v1/*` `/api/health` | Auth.js, public API, health | no |
 
 ## Risks

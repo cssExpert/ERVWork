@@ -25,6 +25,12 @@ foreground on it is computed for contrast, so any accent stays readable.
 - People, projects and labels get a stable colour from their name. Colour is never the only signal.
 - Timeline bars take the colour of the issue type.
 
+## Charts
+- Parts of a whole use `--series-1` to `--series-8` in that order, which was checked for colour-blind readers in both
+  themes. Changing the order needs a new check. A ninth part joins "Other". A filter never changes a part's colour.
+- Amounts to compare are bars in one colour. Every chart has its numbers beside it or a table.
+- Parts link to the list of issues behind them.
+
 ## Components
 | Group | Components |
 | --- | --- |
@@ -32,6 +38,8 @@ foreground on it is computed for contrast, so any accent stays readable.
 | Shell | Rail, panel, workspace switcher, command palette, quick create, user menu |
 | Pages | `Page`, `PageHeader`, `Section`, `Row`, `Empty`. Neighbouring rows join into one bordered list |
 | Choices | `Picker` where a choice has a mark, `Select` in forms (searchable above ten options), `Checkbox`, `DatePicker`, `ColorPicker` |
+| Writing | `RichTextEditor`, `RichText`. The list of people is drawn on the page, so no dialog cuts it off |
+| Reports | `Card`, `RecentTiles`, `Donut`, `BarList`, `Throughput` |
 | Work | Lane, issue card, board map, issue panel, issue table, timeline |
 
 ## Motion

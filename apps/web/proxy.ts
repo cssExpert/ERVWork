@@ -8,7 +8,7 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'", // positioned menus and dialogs set style attributes
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:", // blob: shows a picture before it is uploaded
     "font-src 'self'",
     `connect-src 'self'${development ? " ws:" : ""}`,
     "object-src 'none'",
@@ -25,4 +25,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"] };
+// Files set their own stricter policy, and a request that passes through here is cut off at 10 MB.
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|api/internal/files).*)"] };

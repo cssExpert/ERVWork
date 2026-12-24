@@ -348,7 +348,9 @@ model Issue {
   number         Int
   type           String
   title          String
+  /// The same content as `descriptionDoc`, without formatting.
   description    String    @default("")
+  descriptionDoc Json?     @map("description_doc")
   statusId       String    @map("status_id") @db.Uuid
   priority       Int       @default(3)
   assigneeId     String?   @map("assignee_id") @db.Uuid
@@ -366,15 +368,16 @@ model Issue {
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  project  Project             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
-  status   IssueStatus         @relation(fields: [organizationId, projectId, statusId], references: [organizationId, projectId, id], onDelete: Restrict)
-  assignee OrganizationMember? @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
-  parent   Issue?              @relation("hierarchy", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict)
-  children Issue[]             @relation("hierarchy")
-  comments IssueComment[]
-  history  IssueHistory[]
-  linksOut IssueLink[]         @relation("source")
-  linksIn  IssueLink[]         @relation("target")
+  project     Project             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+  status      IssueStatus         @relation(fields: [organizationId, projectId, statusId], references: [organizationId, projectId, id], onDelete: Restrict)
+  assignee    OrganizationMember? @relation(fields: [organizationId, assigneeId], references: [organizationId, id], onDelete: Restrict)
+  parent      Issue?              @relation("hierarchy", fields: [organizationId, parentId], references: [organizationId, id], onDelete: Restrict)
+  children    Issue[]             @relation("hierarchy")
+  comments    IssueComment[]
+  attachments IssueAttachment[]
+  history     IssueHistory[]
+  linksOut    IssueLink[]         @relation("source")
+  linksIn     IssueLink[]         @relation("target")
 
   @@unique([organizationId, id])
   @@unique([projectId, number])
@@ -392,6 +395,7 @@ model IssueComment {
   authorUserId   String    @map("author_user_id") @db.Uuid
   authorName     String    @map("author_name")
   body           String
+  bodyDoc        Json?     @map("body_doc")
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   editedAt       DateTime? @map("edited_at") @db.Timestamptz(3)
 
@@ -399,6 +403,27 @@ model IssueComment {
 
   @@index([issueId, id])
   @@map("issue_comments")
+}
+
+/// The file itself is in object storage under `<organization>/<id>`.
+model IssueAttachment {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  issueId        String   @map("issue_id") @db.Uuid
+  uploaderUserId String   @map("uploader_user_id") @db.Uuid
+  uploaderName   String   @map("uploader_name")
+  name           String
+  size           Int
+  /// Set from the file's contents. Null for anything that is not a picture browsers can show safely.
+  imageType      String?  @map("image_type")
+  width          Int?
+  height         Int?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  issue Issue @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([issueId, id])
+  @@map("issue_attachments")
 }
 
 /// One row per changed field. Reports in Phase 3 are calculated from it.

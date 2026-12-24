@@ -22,4 +22,6 @@ export * from "./issues/move";
 export * from "./issues/query";
 export * from "./issues/detail";
 export * from "./issues/discussion";
+export * from "./issues/attachments";
 export * from "./issues/overview";
+export * from "./issues/figures";

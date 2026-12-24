@@ -9,12 +9,12 @@ import { cn } from "@ervwork/ui/lib/utils";
 import { Picker } from "@/components/picker";
 import { useAssignees } from "@/features/issues/data";
 import { Person } from "@/features/issues/marks";
-import { nobody, personOptions, priorityOptions, typeOptions } from "@/features/issues/options";
+import { nobody, personOptions, priorityOptions, statusOptions, typeOptions } from "@/features/issues/options";
 import { activeFilters } from "./active-filters";
 
 const FACES = 5;
 
-export function IssueFilters({ workspace, projectId }: { workspace: string; projectId: string }) {
+export function IssueFilters({ workspace, projectId, statuses }: { workspace: string; projectId: string; /** Offers the columns too, where they are not already side by side. */ statuses?: Parameters<typeof statusOptions>[0] }) {
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -49,7 +49,8 @@ export function IssueFilters({ workspace, projectId }: { workspace: string; proj
       <Picker look="filter" label="Assignee" value={filters.assignee ?? ""} onChange={(assignee) => set({ assignee })} options={[{ value: "", label: "Anyone" }, { value: "me", label: "Me" }, nobody("none"), ...personOptions(people)]} />
       <Picker look="filter" label="Type" value={filters.type ?? ""} onChange={(type) => set({ type })} options={[{ value: "", label: "Any type" }, ...typeOptions()]} />
       <Picker look="filter" label="Priority" value={filters.priority ?? ""} onChange={(priority) => set({ priority })} options={[{ value: "", label: "Any priority" }, ...priorityOptions]} />
-      {Object.keys(filters).length > 0 && <Button variant="ghost" onClick={() => { setText(""); set({ q: "", assignee: "", type: "", priority: "" }); }}>Clear</Button>}
+      {statuses && <Picker look="filter" label="Status" value={filters.status ?? ""} onChange={(status) => set({ status })} options={[{ value: "", label: "Any status" }, ...statusOptions(statuses)]} />}
+      {Object.keys(filters).length > 0 && <Button variant="ghost" onClick={() => { setText(""); set({ q: "", assignee: "", type: "", priority: "", status: "" }); }}>Clear</Button>}
     </div>
   );
 }

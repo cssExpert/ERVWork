@@ -1,20 +1,22 @@
 import type { Prisma, Tx } from "@ervwork/database";
-import { ISSUE_TYPES, type IssueType } from "@ervwork/validation";
+import { ISSUE_TYPES, type IssueType, type RichDoc } from "@ervwork/validation";
 import type { TenantContext } from "../context";
 import { AppError, notFound } from "../errors";
 import { issueScope } from "../projects/access";
 
 export const issueRef = (issue: { number: number; project: { key: string } }) => `${issue.project.key}-${issue.number}`;
+/** Documents are plain data already. Prisma's JSON type only cannot see that from an interface. */
+export const toJson = (doc: RichDoc) => doc as unknown as Prisma.InputJsonObject;
 export const dateOnly = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null;
 
 export const cardSelect = {
-  id: true, number: true, type: true, title: true, statusId: true, priority: true, points: true, startDate: true, dueDate: true, labels: true, resolvedAt: true, updatedAt: true,
+  id: true, number: true, type: true, title: true, statusId: true, priority: true, points: true, startDate: true, dueDate: true, labels: true, resolvedAt: true, updatedAt: true, reporterName: true,
   project: { select: { key: true, name: true } },
   status: { select: { name: true, category: true, position: true } },
   parent: { select: { number: true, title: true, type: true, project: { select: { key: true } } } },
   assignee: { select: { id: true, user: { select: { name: true } } } },
   children: { where: { deletedAt: null }, select: { status: { select: { category: true } } } },
-  _count: { select: { comments: true } },
+  _count: { select: { comments: true, attachments: true } },
 } satisfies Prisma.IssueSelect;
 
 export function toCard(row: Prisma.IssueGetPayload<{ select: typeof cardSelect }>) {
@@ -23,7 +25,7 @@ export function toCard(row: Prisma.IssueGetPayload<{ select: typeof cardSelect }
     startDate: dateOnly(row.startDate), dueDate: dateOnly(row.dueDate), labels: row.labels, project: row.project, updatedAt: row.updatedAt.toISOString(),
     parent: row.parent && { ref: issueRef(row.parent), title: row.parent.title, type: row.parent.type as IssueType },
     assignee: row.assignee && { id: row.assignee.id, name: row.assignee.user.name },
-    commentCount: row._count.comments, childCount: row.children.length, childrenDone: row.children.filter((c) => c.status.category === "DONE").length,
+    reporterName: row.reporterName, commentCount: row._count.comments, attachmentCount: row._count.attachments, childCount: row.children.length, childrenDone: row.children.filter((c) => c.status.category === "DONE").length,
   };
 }
 export type IssueCard = ReturnType<typeof toCard>;

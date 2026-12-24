@@ -9,7 +9,7 @@ Needs Node 22.12 or later, pnpm 9 and Docker.
 ```sh
 cp .env.example .env      # then fill AUTH_SECRET and ENCRYPTION_KEY: openssl rand -base64 32
 pnpm install
-pnpm infra:up             # PostgreSQL, Redis, Mailpit
+pnpm infra:up             # PostgreSQL, Redis, Mailpit, file storage
 pnpm db:deploy
 pnpm db:seed              # optional sample workspace
 pnpm dev                  # web on http://localhost:3100, plus the mail worker
