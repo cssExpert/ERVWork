@@ -47,8 +47,8 @@ backups, error monitoring, account deletion, Phase 10 review.
 | Attachments: upload, drop, paste, preview, download, delete. Pictures show inside the text, also while an issue is being created | Working |
 | Formatted descriptions and comments, mentions with an email | Working |
 | Reporter: shown on the issue and in the list, can be changed | Working |
-| Summary: last and next seven days, status, types, priority, workload, epics, recent changes | Working |
-| Reports: overview, created and finished per week, time to finish | Working |
+| Summary: last and next seven days, status, activity with comments, priority, types, workload, epics | Working |
+| Reports: overview with creation, cycle time, lead time and completion trends and a sortable table, created and finished per week, time to finish | Working |
 | Workspace logo, custom issue types | **Not built** |
 | Public API for projects and issues | **Not built** |
 

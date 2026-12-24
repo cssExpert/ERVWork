@@ -12,7 +12,7 @@ import { FormError } from "@/components/fields";
 import { Picker } from "@/components/picker";
 import { useActionForm } from "@/components/use-action-form";
 import { useUi, type IssueDefaults } from "@/stores/ui";
-import { leaveEditorFirst } from "@/features/rich-text/escape";
+import { guardEscape } from "@/features/rich-text/escape";
 import type { EditorHandle } from "@/features/rich-text/editor";
 import { RichTextEditor } from "@/features/rich-text/lazy";
 import { LocalPictures } from "@/features/rich-text/local-pictures";
@@ -31,10 +31,11 @@ export function CreateIssueDialog({ workspace, projects }: { workspace: string; 
   const { dialog, issueDefaults, closeDialog } = useUi();
   const pathname = usePathname();
   const here = projects.find((p) => pathname.includes(`/projects/${p.key}/`) || pathname.includes(`/issues/${p.key}-`));
+  const content = useRef<HTMLDivElement>(null);
   const projectId = issueDefaults.projectId ?? here?.id ?? projects[0]?.id;
   return (
     <Dialog open={dialog === "issue" && Boolean(projectId)} onOpenChange={(open) => !open && closeDialog()}>
-      <DialogContent onEscapeKeyDown={leaveEditorFirst} className="top-[12%] max-h-[84dvh] translate-y-0 gap-0 overflow-y-auto p-0 sm:max-w-2xl">
+      <DialogContent ref={content} onEscapeKeyDown={(event) => guardEscape(event, content.current)} className="top-[12%] max-h-[84dvh] translate-y-0 gap-0 overflow-y-auto p-0 sm:max-w-2xl">
         <DialogDescription className="sr-only">Only the title is required.</DialogDescription>
         {projectId && <CreateForm {...{ workspace, projects, closeDialog }} defaults={{ ...issueDefaults, projectId }} />}
       </DialogContent>

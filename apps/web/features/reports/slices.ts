@@ -4,8 +4,8 @@ import { ISSUE_TYPES } from "@ervwork/validation";
 export type Figures = Awaited<ReturnType<typeof getFigures>>;
 export interface Slice { key: string; label: string; value: number; color: string; href?: string }
 
-const MOST = 8;
-const series = (index: number) => (index < MOST ? `var(--series-${index + 1})` : "var(--series-rest)");
+export const MOST = 8;
+export const series = (index: number) => (index < MOST ? `var(--series-${index + 1})` : "var(--series-rest)");
 
 /** At most eight parts. The smallest join into "Other", so every colour stays recognisable. */
 function fold(slices: Slice[]): Slice[] {

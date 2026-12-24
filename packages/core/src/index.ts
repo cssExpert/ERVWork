@@ -24,4 +24,6 @@ export * from "./issues/detail";
 export * from "./issues/discussion";
 export * from "./issues/attachments";
 export * from "./issues/overview";
-export * from "./issues/figures";
+export { DURATIONS, getFigures, getThroughput, getTimeToFinish, lastWeeks } from "./issues/figures";
+export * from "./issues/pulse";
+export * from "./issues/trends";

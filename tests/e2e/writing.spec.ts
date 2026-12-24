@@ -208,12 +208,29 @@ test("a picture attached to a new issue shows in its description before and afte
   await expect.poll(() => enlarge.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2);
   await enlarge.click();
   const full = page.getByRole("dialog", { name: "shot.png" });
-  await expect(full.getByRole("button", { name: "Close" })).toBeFocused(); // until then the key still belongs to the issue behind it
-  await page.keyboard.press("Escape");
-  await expect(full).toBeHidden();
+  await expect(full.getByRole("button", { name: "Close" })).toBeFocused();
+  // A press in the first moment does nothing, as the test below explains.
+  await expect(async () => { await page.keyboard.press("Escape"); await expect(full).toBeHidden({ timeout: 1000 }); }).toPass();
   await expect(issue).toBeVisible();
   await issue.getByRole("button", { name: "Delete shot.png" }).click();
   await page.getByRole("button", { name: "Delete file" }).click();
   await page.reload();
   await expect(issue.getByRole("region", { name: "Description" })).toContainText("shot.png is not available");
+});
+
+test("Escape for a picture never closes the issue behind it, however early it is pressed", async ({ page }) => {
+  const { drawer } = await openIssue(page);
+  await drawer.getByRole("region", { name: "Attachments" }).locator('input[type="file"]').setInputFiles({ name: "plan.png", mimeType: "image/png", buffer: PNG });
+  const view = drawer.getByRole("button", { name: "View plan.png" });
+  await expect(view).toBeVisible();
+  // Focus reaches a new dialog a moment before the dialog takes over the Escape key.
+  await page.evaluate(() => document.addEventListener("focusin", ({ target }) => target?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })), { once: true }));
+  await view.evaluate((button: HTMLButtonElement) => button.click());
+  const picture = page.getByRole("dialog", { name: "plan.png" });
+  await expect(picture.getByRole("button", { name: "Close" })).toBeFocused();
+  await page.waitForTimeout(400); // longer than the closing animation
+  await expect(picture).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(picture).toBeHidden();
+  await expect(drawer).toBeVisible();
 });

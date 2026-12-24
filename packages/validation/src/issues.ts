@@ -111,3 +111,7 @@ export const issueFilterSchema = z.object({
   cursor: uuid.optional().catch(undefined),
 });
 export type IssueFilter = z.output<typeof issueFilterSchema>;
+
+export const DETAIL_ORDERS = ["key", "-key", "type", "-type", "priority", "-priority", "title", "-title"] as const;
+export type DetailOrder = (typeof DETAIL_ORDERS)[number];
+export const detailQuerySchema = z.object({ order: z.enum(DETAIL_ORDERS).catch("key"), page: z.coerce.number().int().min(1).max(1_000_000).catch(1) });

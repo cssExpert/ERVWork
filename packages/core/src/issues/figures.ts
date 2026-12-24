@@ -7,9 +7,10 @@ import { issueRef } from "./shared";
 
 const DAY = 86_400_000;
 /** Reports over time read one row per issue. Beyond this many, the report says that it is incomplete. */
-const TREND_LIMIT = 20_000;
+export const TREND_LIMIT = 20_000;
 
-async function open(tx: Tx, ctx: TenantContext, project: ProjectRef, filter: IssueFilter) {
+/** The filtered issues of a project the reader may open. */
+export async function openFigures(tx: Tx, ctx: TenantContext, project: ProjectRef, filter: IssueFilter) {
   const { id, statuses } = await loadProject(tx, ctx, project);
   return { id, statuses, where: { AND: [issueScope(ctx), filterWhere(ctx, filter)], projectId: id } satisfies Prisma.IssueWhereInput };
 }
@@ -17,7 +18,7 @@ async function open(tx: Tx, ctx: TenantContext, project: ProjectRef, filter: Iss
 /** How the work divides, and what the last seven days brought. `today` is the reader's calendar day, as YYYY-MM-DD. */
 export async function getFigures(ctx: TenantContext, project: ProjectRef, filter: IssueFilter, today: string) {
   return withTenant(ctx.organization.id, async (tx) => {
-    const { statuses, where } = await open(tx, ctx, project, filter);
+    const { statuses, where } = await openFigures(tx, ctx, project, filter);
     const count = (more: Prisma.IssueWhereInput) => tx.issue.count({ where: { AND: [where, more] } });
     const week = { gte: new Date(Date.now() - 7 * DAY) };
     const day = new Date(today);
@@ -43,29 +44,6 @@ export async function getFigures(ctx: TenantContext, project: ProjectRef, filter
   });
 }
 
-/** The latest changes in a project and how far its epics are. */
-export async function getProjectPulse(ctx: TenantContext, project: ProjectRef, filter: IssueFilter) {
-  return withTenant(ctx.organization.id, async (tx) => {
-    const { id, where } = await open(tx, ctx, project, filter);
-    const history = await tx.issueHistory.findMany({
-      where: { organizationId: ctx.organization.id, issue: where }, orderBy: { id: "desc" }, take: 12,
-      select: { id: true, actorName: true, field: true, before: true, after: true, createdAt: true, issue: { select: { number: true, title: true, project: { select: { key: true } } } } },
-    });
-    const epics = await tx.issue.findMany({
-      where: { AND: [issueScope(ctx), { projectId: id, type: "epic", status: { category: { not: "DONE" } } }] }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { id: "asc" }], take: 6,
-      select: { number: true, title: true, project: { select: { key: true } }, children: { where: { deletedAt: null }, select: { status: { select: { category: true } } } } },
-    });
-    return {
-      history: history.map(({ issue, createdAt, ...entry }) => ({ ...entry, createdAt: createdAt.toISOString(), ref: issueRef(issue), title: issue.title })),
-      epics: epics.map((epic) => {
-        const progress = { TODO: 0, IN_PROGRESS: 0, DONE: 0 };
-        for (const child of epic.children) progress[child.status.category]++;
-        return { ref: issueRef(epic), title: epic.title, progress };
-      }),
-    };
-  });
-}
-
 /** The Mondays of the last `count` weeks, the current one last. */
 export function lastWeeks(today: string, count: number): string[] {
   const date = new Date(today);
@@ -80,7 +58,7 @@ export async function getThroughput(ctx: TenantContext, project: ProjectRef, fil
   const since = new Date(first - DAY); // a day early, because the week may start earlier in the reader's time zone
   const dayOf = new Intl.DateTimeFormat("en-CA", { timeZone: ctx.user.timeZone });
   const rows = await withTenant(ctx.organization.id, async (tx) => {
-    const { where } = await open(tx, ctx, project, filter);
+    const { where } = await openFigures(tx, ctx, project, filter);
     return tx.issue.findMany({ where: { AND: [where, { OR: [{ createdAt: { gte: since } }, { resolvedAt: { gte: since } }] }] }, select: { createdAt: true, resolvedAt: true }, orderBy: { id: "desc" }, take: TREND_LIMIT + 1 });
   });
   const points = weeks.map((week) => ({ week, created: 0, finished: 0 }));
@@ -98,7 +76,7 @@ export const DURATIONS = [["Within a day", 1], ["1 to 3 days", 3], ["3 to 7 days
 export async function getTimeToFinish(ctx: TenantContext, project: ProjectRef, filter: IssueFilter, options: { today: string; weeks: number }) {
   const since = new Date(lastWeeks(options.today, options.weeks)[0]!);
   const rows = await withTenant(ctx.organization.id, async (tx) => {
-    const { where } = await open(tx, ctx, project, filter);
+    const { where } = await openFigures(tx, ctx, project, filter);
     return tx.issue.findMany({ where: { AND: [where, { resolvedAt: { gte: since }, type: { not: "epic" } }] }, select: { number: true, title: true, type: true, createdAt: true, resolvedAt: true, project: { select: { key: true } } }, orderBy: { id: "desc" }, take: TREND_LIMIT + 1 });
   });
   const issues = rows.slice(0, TREND_LIMIT).map((r) => ({ ref: issueRef(r), title: r.title, type: r.type as IssueType, days: Math.max(0, r.resolvedAt!.getTime() - r.createdAt.getTime()) / DAY })).sort((a, b) => a.days - b.days);

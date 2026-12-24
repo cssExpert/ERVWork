@@ -39,7 +39,7 @@ foreground on it is computed for contrast, so any accent stays readable.
 | Pages | `Page`, `PageHeader`, `Section`, `Row`, `Empty`. Neighbouring rows join into one bordered list |
 | Choices | `Picker` where a choice has a mark, `Select` in forms (searchable above ten options), `Checkbox`, `DatePicker`, `ColorPicker` |
 | Writing | `RichTextEditor`, `RichText`. The list of people is drawn on the page, so no dialog cuts it off |
-| Reports | `Card`, `RecentTiles`, `Donut`, `BarList`, `Throughput` |
+| Reports | `Card`, `RecentTiles`, `Donut`, `BarList`, `Columns`, `Distribution`, `Trend` (chart or table), `DetailsTable` |
 | Work | Lane, issue card, board map, issue panel, issue table, timeline |
 
 ## Motion

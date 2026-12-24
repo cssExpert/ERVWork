@@ -33,6 +33,11 @@ export function Reveal({ show, children, axis = "y", className }: { show: boolea
   return <AnimatePresence initial={false}>{show && <m.div initial={closed} animate={open} exit={closed} className={className} style={{ overflow: "hidden" }}>{children}</m.div>}</AnimatePresence>;
 }
 
+/** A column that grows from its base to its share of the height. */
+export function GrowColumn({ share, className, color }: { share: number; className?: string; color: string }) {
+  return <m.span className={className} style={{ background: color, height: `${share * 100}%`, transformOrigin: "bottom" }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.6, ease: EASE }} />;
+}
+
 /** A bar that grows from its start to its share of the whole. */
 export function GrowBar({ share, className, color }: { share: number; className?: string; color: string }) {
   return <m.span className={className} style={{ background: color, width: `${share * 100}%`, transformOrigin: "left" }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.6, ease: EASE }} />;
