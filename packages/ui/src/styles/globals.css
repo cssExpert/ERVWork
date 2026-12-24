@@ -152,4 +152,4 @@
   box-shadow: var(--cover) !important;
   transition: none; /* or the tint shows while the cover fades in */
 }
-:is(input, textarea, select):autofill:focus-visible { box-shadow: var(--cover), 0 0 0 3px color-mix(in srgb, var(--link) 50%, transparent) !important; }
+:is(input, textarea, select):autofill:focus-visible { box-shadow: var(--cover), 0 0 0 3px color-mix(in oklab, var(--link) 20%, transparent) !important; }

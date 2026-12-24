@@ -95,7 +95,7 @@ function Description({ issue, context }: { issue: IssueDetail; context: IssueCon
   }
   return (
     <section aria-label="Description" className="space-y-2">
-      <textarea autoFocus aria-label="Description" rows={7} maxLength={20_000} value={draft} onChange={(e) => setDraft(e.target.value)} className="field-sizing-content min-h-36 w-full rounded-md border border-input bg-card p-3 leading-relaxed" />
+      <textarea autoFocus aria-label="Description" rows={7} maxLength={20_000} value={draft} onChange={(e) => setDraft(e.target.value)} className="field-sizing-content min-h-36 w-full rounded-md border border-input bg-card p-3 leading-relaxed outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/20" />
       <div className="flex gap-2">
         <Button size="sm" disabled={change.isPending} onClick={() => change.mutate({ save: () => updateIssueAction(context.workspace, { id: issue.id, description: draft }) }, { onSuccess: () => setDraft(null) })}>Save description</Button>
         <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>

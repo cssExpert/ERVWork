@@ -26,7 +26,7 @@ const SEARCH_FROM = 10
 /** Radix reserves the empty string, which this application uses for "nobody". */
 const EMPTY = "__empty"
 const trigger =
-  "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-left text-sm transition-colors hover:border-muted-foreground/60 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:border-ring max-sm:h-10"
+  "flex h-8 w-full min-w-0 items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-left text-sm transition-[border-color,box-shadow] outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/20 hover:border-muted-foreground/60 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-ring/20 max-sm:h-10"
 
 const groupsOf = (options: SelectOption[]) => [...Map.groupBy(options, (option) => option.group ?? "")]
 

@@ -57,7 +57,7 @@ function Editor({ initial, label, submit, pending, onSubmit, onCancel }: { initi
   const send = () => { if (body.trim() && !pending) onSubmit(body); };
   return (
     <div className="space-y-2">
-      <textarea aria-label={label} placeholder={label} rows={2} maxLength={10_000} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }} className="field-sizing-content min-h-16 w-full rounded-md border border-input bg-card px-3 py-2" />
+      <textarea aria-label={label} placeholder={label} rows={2} maxLength={10_000} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }} className="field-sizing-content min-h-16 w-full rounded-md border border-input bg-card px-3 py-2 outline-none transition-[border-color,box-shadow] focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/20" />
       {(body.trim() || onCancel) && <div className="flex gap-2"><Button size="sm" disabled={pending || !body.trim()} onClick={send}>{submit}</Button>{onCancel && <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>}</div>}
     </div>
   );

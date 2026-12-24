@@ -51,6 +51,10 @@ changes. Entrances last under 0.6 s, nothing loops, and `reducedMotion="user"` t
 - Dates use the shared `DatePicker`. Phone inputs must use a masked field, which arrives with its first use.
 - Focus is always visible, targets are at least 24 px, and reduced motion is respected.
 
+## Focus
+
+Controls show a 3px ring in the link colour at 20% (`ring-ring/20`). Inputs, text areas and selects also get a primary border.
+
 ## Name
 
 The product name is `PRODUCT_NAME` in `packages/config/src/brand.ts`. Never write it in a page or email. Package, database and repository names stay `ervwork`.

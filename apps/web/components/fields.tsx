@@ -29,7 +29,7 @@ export function TextField({ label, hint, error, className, after, ...props }: Fi
   }}</Field>;
 }
 
-const box = "w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:opacity-60 md:text-sm";
+const box = "w-full rounded-md border border-input bg-card px-3 text-base outline-none focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/20 aria-invalid:border-destructive disabled:opacity-60 md:text-sm";
 
 export function TextAreaField({ label, hint, error, ...props }: FieldProps & ComponentProps<"textarea">) {
   return <Field {...{ label, hint, error }}>{(ids) => <textarea rows={3} {...ids} {...props} className={cn(box, "py-2")} />}</Field>;
